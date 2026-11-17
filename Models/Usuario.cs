@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace ControleSenai_BackEnd.Models
 {
-    [Table("usuario")]
+    [Table("usuarios")]
     public class Usuario
     {
         [Key]
@@ -15,16 +15,16 @@ namespace ControleSenai_BackEnd.Models
         public int IdUsuario { get; set; }
 
         [Column("nome")]
-        public string Nome { get; set; }
+        public string Nome { get; set; } = string.Empty;
 
         [Column("telefone")]
-        public string Telefone { get; set; }
+        public string Telefone { get; set; } = string.Empty;
 
         [Column("email")]
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
 
         [Column("senhaHash")]
-        public string SenhaHash { get; set; }
+        public string SenhaHash { get; set; } = string.Empty;
 
         [Column("matricula")]
         public string? Matricula { get; set; }
