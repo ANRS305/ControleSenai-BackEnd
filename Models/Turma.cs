@@ -15,13 +15,13 @@ namespace ControleSenai_BackEnd.Models
         public int IdTurma { get; set; }
 
         [Column("curso")]
-        public string Curso { get; set; }
+        public string Curso { get; set; } = string.Empty;
 
         [Column("nomeTurma")]
-        public string NomeTurma { get; set; }
+        public string NomeTurma { get; set; } = string.Empty;
 
         [Column("periodo")]
-        public string Periodo { get; set; }
+        public string Periodo { get; set; } = string.Empty;
 
     }
 }
