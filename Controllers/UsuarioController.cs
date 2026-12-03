@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,7 +63,8 @@ namespace ControleSenai_BackEnd.Controllers
         [HttpPost]
         public async Task<ActionResult> CriarUsuario(UsuarioCadastroDTO dados)
         {
-            var emailExiste = await _context.Usuarios.AnyAsync(u => u.Email == dados.Email);
+            var emailExiste = await _context.Usuarios
+                .AnyAsync(u => u.Email == dados.Email);
 
             if (emailExiste)
                 return BadRequest("E-mail já cadastrado!");
@@ -72,7 +74,7 @@ namespace ControleSenai_BackEnd.Controllers
                 Nome = dados.Nome,
                 Telefone = dados.Telefone,
                 Email = dados.Email,
-                SenhaHash = BCrypt.Net.BCrypt.HashPassword(dados.Senha),
+                SenhaHash = dados.Senha,
                 Matricula = dados.Matricula,
                 IdTurma = dados.IdTurma,
                 Perfil = 1,
@@ -86,7 +88,6 @@ namespace ControleSenai_BackEnd.Controllers
             return Ok(usuario.IdUsuario);
         }
 
-
         [HttpPost("login")]
         public async Task<ActionResult> Login(UsuarioLoginDTO dados)
         {
@@ -99,21 +100,7 @@ namespace ControleSenai_BackEnd.Controllers
             if (!usuario.Ativo)
                 return Unauthorized("Usuário desativado!");
 
-            bool senhaValida;
-
-            try
-            {
-                senhaValida = BCrypt.Net.BCrypt.Verify(
-                    dados.Senha,
-                    usuario.SenhaHash
-                );
-            }
-            catch (BCrypt.Net.SaltParseException)
-            {
-                return Unauthorized("Hash de senha inválido. Redefina a senha do usuário.");
-            }
-
-            if (!senhaValida)
+            if (usuario.SenhaHash != dados.Senha)
                 return Unauthorized("E-mail ou senha incorretos!");
 
             return Ok(new
@@ -124,25 +111,6 @@ namespace ControleSenai_BackEnd.Controllers
                 usuario.Perfil,
                 usuario.IdTurma
             });
-        }
-
-        [HttpPut("{id}")]
-        public async Task<ActionResult> EditarUsuario(int id, UsuarioEditarDTO dados)
-        {
-            var usuario = await _context.Usuarios.FindAsync(id);
-
-            if (usuario == null)
-                return NotFound("Usuário não encontrado!");
-
-            usuario.Nome = dados.Nome;
-            usuario.Telefone = dados.Telefone;
-            usuario.Email = dados.Email;
-            usuario.Matricula = dados.Matricula;
-            usuario.IdTurma = dados.IdTurma;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(usuario);
         }
 
         [HttpPut("alterar-status/{id}")]

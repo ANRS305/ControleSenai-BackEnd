@@ -23,8 +23,8 @@ namespace ControleSenai_BackEnd.Models
         [Column("email")]
         public string Email { get; set; } = string.Empty;
 
-        [Column("senhaHash")]
-        public string SenhaHash { get; set; } = string.Empty;
+        [Column("senha")]
+        public string Senha { get; set; } = string.Empty;
 
         [Column("matricula")]
         public string? Matricula { get; set; }
