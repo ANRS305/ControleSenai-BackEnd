@@ -74,7 +74,7 @@ namespace ControleSenai_BackEnd.Controllers
                 Nome = dados.Nome,
                 Telefone = dados.Telefone,
                 Email = dados.Email,
-                SenhaHash = dados.Senha,
+                Senha = dados.Senha,
                 Matricula = dados.Matricula,
                 IdTurma = dados.IdTurma,
                 Perfil = 1,
@@ -100,7 +100,7 @@ namespace ControleSenai_BackEnd.Controllers
             if (!usuario.Ativo)
                 return Unauthorized("Usuário desativado!");
 
-            if (usuario.SenhaHash != dados.Senha)
+            if (usuario.Senha != dados.Senha)
                 return Unauthorized("E-mail ou senha incorretos!");
 
             return Ok(new
