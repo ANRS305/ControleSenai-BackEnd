@@ -86,18 +86,35 @@ namespace ControleSenai_BackEnd.Controllers
             return Ok(usuario.IdUsuario);
         }
 
+
         [HttpPost("login")]
         public async Task<ActionResult> Login(UsuarioLoginDTO dados)
         {
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u => u.Email == dados.Email);
 
-            if (usuario == null ||
-                !BCrypt.Net.BCrypt.Verify(dados.Senha, usuario.SenhaHash))
+            if (usuario == null)
                 return Unauthorized("E-mail ou senha incorretos!");
 
             if (!usuario.Ativo)
                 return Unauthorized("Usuário desativado!");
+
+            bool senhaValida;
+
+            try
+            {
+                senhaValida = BCrypt.Net.BCrypt.Verify(
+                    dados.Senha,
+                    usuario.SenhaHash
+                );
+            }
+            catch (BCrypt.Net.SaltParseException)
+            {
+                return Unauthorized("Hash de senha inválido. Redefina a senha do usuário.");
+            }
+
+            if (!senhaValida)
+                return Unauthorized("E-mail ou senha incorretos!");
 
             return Ok(new
             {
