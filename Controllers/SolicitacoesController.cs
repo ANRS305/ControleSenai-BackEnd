@@ -1,5 +1,5 @@
+
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ControleSenai_BackEnd.Data;
@@ -92,6 +92,7 @@ namespace ControleSenai_BackEnd.Controllers
             var solicitacoes = await _context.Solicitacoes
                 .Include(s => s.Usuario)
                 .Where(s => s.Status == 2)
+                .OrderByDescending(s => s.DataSolicitacao)
                 .ToListAsync();
 
             return Ok(solicitacoes);
@@ -183,6 +184,38 @@ namespace ControleSenai_BackEnd.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(solicitacao);
+        }
+
+        [HttpGet("resumo-coordenacao")]
+        public async Task<IActionResult> ResumoCoordenacao()
+        {
+            var pendentes = await _context.Solicitacoes
+                .CountAsync(s => s.Status == 2);
+
+            var aprovadas = await _context.Solicitacoes
+                .CountAsync(s => s.Status == 3);
+
+            var recusadas = await _context.Solicitacoes
+                .CountAsync(s => s.Status == 4);
+
+            return Ok(new
+            {
+                pendentes,
+                aprovadas,
+                recusadas
+            });
+        }
+
+        [HttpGet("historico-coordenacao")]
+        public async Task<IActionResult> HistoricoCoordenacao()
+        {
+            var solicitacoes = await _context.Solicitacoes
+                .Include(s => s.Usuario)
+                .Where(s => s.Status == 3 || s.Status == 4)
+                .OrderByDescending(s => s.DataSolicitacao)
+                .ToListAsync();
+
+            return Ok(solicitacoes);
         }
 
         [HttpGet("{idSolicitacao}/comprovante")]
