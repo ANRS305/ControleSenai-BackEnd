@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ControleSenai_BackEnd.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ControleSenai_BackEnd.Controllers
 {
@@ -17,7 +19,6 @@ namespace ControleSenai_BackEnd.Controllers
             _context = context;
         }
 
-        // Listar todos os comprovantes de um aluno
         [HttpGet("aluno/{idUsuario}")]
         public async Task<IActionResult> ListarDoAluno(int idUsuario)
         {
@@ -54,7 +55,6 @@ namespace ControleSenai_BackEnd.Controllers
             return Ok(comprovantes);
         }
 
-        // Consultar um comprovante específico
         [HttpGet("{idComprovante}")]
         public async Task<IActionResult> Consultar(int idComprovante)
         {
