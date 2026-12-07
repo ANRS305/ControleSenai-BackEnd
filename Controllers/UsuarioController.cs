@@ -1,8 +1,3 @@
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using ControleSenai_BackEnd.Data;
 using ControleSenai_BackEnd.DTOs;
 using ControleSenai_BackEnd.Models;
@@ -23,9 +18,10 @@ namespace ControleSenai_BackEnd.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult> Get()
+        public async Task<IActionResult> Get()
         {
-            var listaUsuarios = await _context.Usuarios
+            var usuarios = await _context.Usuarios
+                .Include(u => u.Turma)
                 .Select(u => new
                 {
                     u.IdUsuario,
@@ -34,46 +30,84 @@ namespace ControleSenai_BackEnd.Controllers
                     u.Telefone,
                     u.Perfil,
                     u.Ativo,
-                    u.IdTurma
-                }).ToListAsync();
+                    u.IdTurma,
+                    Turma = u.Turma == null ? null : new
+                    {
+                        u.Turma.IdTurma,
+                        u.Turma.NomeTurma,
+                        u.Turma.Curso,
+                        u.Turma.Periodo
+                    }
+                })
+                .ToListAsync();
 
-            return Ok(listaUsuarios);
+            return Ok(usuarios);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult> GetUsuario(int id)
+        public async Task<IActionResult> GetUsuario(int id)
         {
-            var usuario = await _context.Usuarios.FindAsync(id);
+            var usuario = await _context.Usuarios
+                .Include(u => u.Turma)
+                .Where(u => u.IdUsuario == id)
+                .Select(u => new
+                {
+                    u.IdUsuario,
+                    u.Nome,
+                    u.Email,
+                    u.Telefone,
+                    u.Matricula,
+                    u.Perfil,
+                    u.Ativo,
+                    u.IdTurma,
+                    Turma = u.Turma == null ? null : new
+                    {
+                        u.Turma.IdTurma,
+                        u.Turma.NomeTurma,
+                        u.Turma.Curso,
+                        u.Turma.Periodo
+                    }
+                })
+                .FirstOrDefaultAsync();
 
             if (usuario == null)
-                return NotFound("Usuário não encontrado!");
+                return NotFound("Usuário não encontrado.");
 
-            return Ok(new
-            {
-                usuario.IdUsuario,
-                usuario.Nome,
-                usuario.Email,
-                usuario.Telefone,
-                usuario.Perfil,
-                usuario.Ativo,
-                usuario.IdTurma
-            });
+            return Ok(usuario);
         }
 
         [HttpPost]
-        public async Task<ActionResult> CriarUsuario(UsuarioCadastroDTO dados)
+        public async Task<IActionResult> CriarUsuario(
+            [FromBody] UsuarioCadastroDTO dados)
         {
+            if (string.IsNullOrWhiteSpace(dados.Nome) ||
+                string.IsNullOrWhiteSpace(dados.Email) ||
+                string.IsNullOrWhiteSpace(dados.Senha) ||
+                string.IsNullOrWhiteSpace(dados.Telefone))
+            {
+                return BadRequest("Preencha todos os campos obrigatórios.");
+            }
+
             var emailExiste = await _context.Usuarios
                 .AnyAsync(u => u.Email == dados.Email);
 
             if (emailExiste)
-                return BadRequest("E-mail já cadastrado!");
+                return BadRequest("E-mail já cadastrado.");
+
+            if (!dados.IdTurma.HasValue)
+                return BadRequest("Selecione uma turma.");
+
+            var turmaExiste = await _context.Turmas
+                .AnyAsync(t => t.IdTurma == dados.IdTurma.Value);
+
+            if (!turmaExiste)
+                return BadRequest("A turma selecionada não existe.");
 
             var usuario = new Usuario
             {
-                Nome = dados.Nome,
-                Telefone = dados.Telefone,
-                Email = dados.Email,
+                Nome = dados.Nome.Trim(),
+                Telefone = dados.Telefone.Trim(),
+                Email = dados.Email.Trim(),
                 Senha = dados.Senha,
                 Matricula = dados.Matricula,
                 IdTurma = dados.IdTurma,
@@ -82,26 +116,34 @@ namespace ControleSenai_BackEnd.Controllers
                 DataCadastro = DateTime.Now
             };
 
-            await _context.Usuarios.AddAsync(usuario);
+            _context.Usuarios.Add(usuario);
             await _context.SaveChangesAsync();
 
-            return Ok(usuario.IdUsuario);
+            return Ok(new
+            {
+                usuario.IdUsuario,
+                usuario.Nome,
+                usuario.Email,
+                usuario.IdTurma
+            });
         }
 
         [HttpPost("login")]
-        public async Task<ActionResult> Login(UsuarioLoginDTO dados)
+        public async Task<IActionResult> Login(
+            [FromBody] UsuarioLoginDTO dados)
         {
             var usuario = await _context.Usuarios
+                .Include(u => u.Turma)
                 .FirstOrDefaultAsync(u => u.Email == dados.Email);
 
             if (usuario == null)
-                return Unauthorized("E-mail ou senha incorretos!");
+                return Unauthorized("E-mail ou senha incorretos.");
 
             if (!usuario.Ativo)
-                return Unauthorized("Usuário desativado!");
+                return Unauthorized("Usuário desativado.");
 
             if (usuario.Senha != dados.Senha)
-                return Unauthorized("E-mail ou senha incorretos!");
+                return Unauthorized("E-mail ou senha incorretos.");
 
             return Ok(new
             {
@@ -109,35 +151,46 @@ namespace ControleSenai_BackEnd.Controllers
                 usuario.Nome,
                 usuario.Email,
                 usuario.Perfil,
-                usuario.IdTurma
+                usuario.IdTurma,
+                Turma = usuario.Turma == null ? null : new
+                {
+                    usuario.Turma.IdTurma,
+                    usuario.Turma.NomeTurma,
+                    usuario.Turma.Curso,
+                    usuario.Turma.Periodo
+                }
             });
         }
 
         [HttpPut("alterar-status/{id}")]
-        public async Task<ActionResult> AlterarStatus(int id)
+        public async Task<IActionResult> AlterarStatus(int id)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
 
             if (usuario == null)
-                return NotFound("Usuário não encontrado!");
+                return NotFound("Usuário não encontrado.");
 
             usuario.Ativo = !usuario.Ativo;
 
             await _context.SaveChangesAsync();
 
-            return Ok(usuario.Ativo ? "Usuário ativado!" : "Usuário desativado!");
+            return Ok(usuario.Ativo
+                ? "Usuário ativado!"
+                : "Usuário desativado!");
         }
 
         [HttpPut("alterar-perfil/{id}")]
-        public async Task<ActionResult> AlterarPerfil(int id, int perfil)
+        public async Task<IActionResult> AlterarPerfil(
+            int id,
+            [FromQuery] int perfil)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
 
             if (usuario == null)
-                return NotFound("Usuário não encontrado!");
+                return NotFound("Usuário não encontrado.");
 
             if (perfil < 1 || perfil > 3)
-                return BadRequest("Perfil inválido!");
+                return BadRequest("Perfil inválido.");
 
             usuario.Perfil = perfil;
 
