@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace ControleSenai_BackEnd.Models
 {
@@ -17,7 +15,9 @@ namespace ControleSenai_BackEnd.Models
         [Column("idUsuario")]
         public int IdUsuario { get; set; }
 
-        // 1 = saída, 2 = entrada
+        [Column("idProfessorResponsavel")]
+        public int? IdProfessorResponsavel { get; set; }
+
         [Column("tipoSolicitacao")]
         public int TipoSolicitacao { get; set; }
 
@@ -30,10 +30,6 @@ namespace ControleSenai_BackEnd.Models
         [Column("motivo")]
         public string Motivo { get; set; } = string.Empty;
 
-        // 1 = aguardando professor
-        // 2 = aguardando coordenação
-        // 3 = aprovada
-        // 4 = recusada
         [Column("status")]
         public int Status { get; set; } = 1;
 
@@ -42,6 +38,9 @@ namespace ControleSenai_BackEnd.Models
 
         [ForeignKey(nameof(IdUsuario))]
         public Usuario? Usuario { get; set; }
+
+        [ForeignKey(nameof(IdProfessorResponsavel))]
+        public Usuario? ProfessorResponsavel { get; set; }
 
         public ICollection<Aprovacao> Aprovacoes { get; set; }
             = new List<Aprovacao>();

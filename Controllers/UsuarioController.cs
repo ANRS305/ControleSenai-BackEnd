@@ -76,6 +76,34 @@ namespace ControleSenai_BackEnd.Controllers
             return Ok(usuario);
         }
 
+        [HttpGet("professores/turma/{idTurma}")]
+        public async Task<IActionResult> ProfessoresDaTurma(int idTurma)
+        {
+            var turmaExiste = await _context.Turmas
+                .AnyAsync(t => t.IdTurma == idTurma);
+
+            if (!turmaExiste)
+                return NotFound("Turma não encontrada.");
+
+            var professores = await (
+                from pt in _context.ProfessoresTurmas
+                join u in _context.Usuarios
+                    on pt.IdUsuario equals u.IdUsuario
+                where pt.IdTurma == idTurma
+                      && u.Perfil == 2
+                      && u.Ativo
+                orderby u.Nome
+                select new
+                {
+                    u.IdUsuario,
+                    u.Nome,
+                    u.Email
+                }
+            ).ToListAsync();
+
+            return Ok(professores);
+        }
+
         [HttpPost]
         public async Task<IActionResult> CriarUsuario(
             [FromBody] UsuarioCadastroDTO dados)
@@ -192,11 +220,30 @@ namespace ControleSenai_BackEnd.Controllers
             if (perfil < 1 || perfil > 3)
                 return BadRequest("Perfil inválido.");
 
+            if (perfil != 2)
+            {
+                var vinculos = await _context.ProfessoresTurmas
+                    .Where(pt => pt.IdUsuario == id)
+                    .ToListAsync();
+
+                _context.ProfessoresTurmas.RemoveRange(vinculos);
+            }
+
+            if (perfil != 1)
+                usuario.IdTurma = null;
+
             usuario.Perfil = perfil;
 
             await _context.SaveChangesAsync();
 
-            return Ok("Perfil atualizado!");
+            return Ok(new
+            {
+                Mensagem = "Perfil atualizado!",
+                usuario.IdUsuario,
+                usuario.Nome,
+                usuario.Perfil,
+                usuario.IdTurma
+            });
         }
     }
 }
