@@ -521,5 +521,27 @@ namespace ControleSenai_BackEnd.Controllers
 
             return Ok(resultado);
         }
+
+
+        [HttpGet("portaria/todas")]
+        public async Task<IActionResult> TodasPortaria(
+    [FromQuery] int idResponsavel)
+        {
+            var portaria = await _context.Usuarios
+                .FirstOrDefaultAsync(u =>
+                    u.IdUsuario == idResponsavel &&
+                    u.Perfil == 4 &&
+                    u.Ativo);
+
+            if (portaria == null)
+                return Forbid();
+
+            var solicitacoes = await ConsultaCompleta()
+                .OrderByDescending(s => s.DataSolicitacao)
+                .ToListAsync();
+
+            return Ok(solicitacoes.Select(MontarResposta));
+        }
+
     }
 }

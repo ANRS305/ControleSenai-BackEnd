@@ -1,3 +1,4 @@
+
 using ControleSenai_BackEnd.Data;
 using ControleSenai_BackEnd.DTOs;
 using ControleSenai_BackEnd.Models;
@@ -217,7 +218,7 @@ namespace ControleSenai_BackEnd.Controllers
             if (usuario == null)
                 return NotFound("Usuário não encontrado.");
 
-            if (perfil < 1 || perfil > 3)
+            if (perfil < 1 || perfil > 4)
                 return BadRequest("Perfil inválido.");
 
             if (perfil != 2)
